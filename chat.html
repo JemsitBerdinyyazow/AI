@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="tk">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width,initial-scale=1" />
+	<title>AI Bot</title>
+	<style>
+		:root{
+			--bg: linear-gradient(135deg, #f0f4f8 0%, #d9e2ec 100%);
+			--card: #ffffff;
+			--accent: #0f3460;
+			--accent-light: #16213e;
+			--muted: #4a5568;
+			--text-light: #718096;
+			--glass: rgba(15, 52, 96, 0.04);
+			--shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.04);
+			--shadow-md: 0 8px 24px rgba(0, 0, 0, 0.08);
+			--shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.12);
+			--success: #38a169;
+			--error: #e53e3e;
+		}
+		html, body { height: 100%; margin: 0; }
+		* { box-sizing: border-box; }
+		body {
+			padding: clamp(12px, 3vw, 28px);
+			font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+			background: var(--bg);
+			color: var(--accent);
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			min-height: 100vh;
+		}
+		.container {
+			width: 100%;
+			max-width: 1000px;
+			height: clamp(500px, 90vh, 800px);
+			background: var(--card);
+			border-radius: 20px;
+			box-shadow: var(--shadow-lg);
+			display: flex;
+			flex-direction: column;
+			overflow: hidden;
+			animation: fadeIn 0.6s ease-out;
+		}
+		@keyframes fadeIn {
+			from { opacity: 0; transform: translateY(12px); }
+			to { opacity: 1; transform: translateY(0); }
+		}
+		.chat-header {
+			padding: clamp(14px, 3vw, 20px);
+			background: linear-gradient(135deg, var(--accent) 0%, var(--accent-light) 100%);
+			color: #fff;
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 12px;
+			flex-wrap: wrap;
+		}
+		.chat-header h1 {
+			margin: 0;
+			font-size: clamp(1.1rem, 2.5vw, 1.4rem);
+			font-weight: 700;
+		}
+		.chat-header a {
+			text-decoration: none;
+			color: #fff;
+			font-weight: 600;
+			font-size: clamp(0.8rem, 1.2vw, 0.9rem);
+			padding: 6px 12px;
+			border-radius: 6px;
+			background: rgba(255, 255, 255, 0.2);
+			transition: all 0.24s ease;
+		}
+		.chat-header a:hover {
+			background: rgba(255, 255, 255, 0.3);
+			transform: translateY(-1px);
+		}
+		.api-key{display:flex;align-items:center;gap:6px}
+		.api-key input{
+			width: clamp(160px, 24vw, 260px);
+			padding: 6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.6);
+			background: rgba(255,255,255,.2);color:#fff;outline:none
+		}
+		.api-key input::placeholder{color:rgba(255,255,255,.85)}
+		.api-key button{
+			padding:6px 10px;border-radius:8px;border:0;cursor:pointer;font-weight:700;
+			background:#fff;color:var(--accent);transition: all 0.2s ease;
+		}
+		.api-key button:hover {
+			background: #f0f0f0;
+		}
+		.status {
+			font-size: 0.8rem;
+			padding: 4px 8px;
+			border-radius: 4px;
+			margin-left: 8px;
+		}
+		.status.valid {
+			background: var(--success);
+			color: white;
+		}
+		.status.invalid {
+			background: var(--error);
+			color: white;
+		}
+		.messages {
+			flex: 1;
+			overflow-y: auto;
+			padding: clamp(14px, 3vw, 20px);
+			display: flex;
+			flex-direction: column;
+			gap: 12px;
+		}
+		.message {
+			display: flex;
+			gap: 8px;
+			animation: slideIn 0.3s ease-out;
+		}
+		@keyframes slideIn {
+			from { opacity: 0; transform: translateY(8px); }
+			to { opacity: 1; transform: translateY(0); }
+		}
+		.message.user {
+			justify-content: flex-end;
+		}
+		.message-content {
+			max-width: 70%;
+			padding: clamp(10px, 2vw, 14px);
+			border-radius: 12px;
+			font-size: clamp(0.85rem, 1.5vw, 0.95rem);
+			line-height: 1.5;
+			word-wrap: break-word;
+		}
+		.message.ai .message-content {
+			background: linear-gradient(135deg, #f8fbff 0%, #f0f7ff 100%);
+			border: 1px solid rgba(15, 52, 96, 0.08);
+			color: var(--accent);
+		}
+		.message.user .message-content {
+			background: linear-gradient(135deg, var(--accent) 0%, var(--accent-light) 100%);
+			color: #fff;
+			box-shadow: var(--shadow-sm);
+		}
+		.typing-indicator {
+			display: flex;
+			gap: 4px;
+			padding: 8px 12px;
+		}
+		.typing-dot {
+			width: 8px;
+			height: 8px;
+			border-radius: 50%;
+			background-color: var(--accent);
+			opacity: 0.6;
+			animation: typing 1.4s infinite ease-in-out;
+		}
+		.typing-dot:nth-child(1) { animation-delay: 0s; }
+		.typing-dot:nth-child(2) { animation-delay: 0.2s; }
+		.typing-dot:nth-child(3) { animation-delay: 0.4s; }
+		@keyframes typing {
+			0%, 60%, 100% { transform: translateY(0); opacity: 0.6; }
+			30% { transform: translateY(-4px); opacity: 1; }
+		}
+		.input-area {
+			padding: clamp(12px, 2.5vw, 18px);
+			border-top: 1px solid rgba(15, 52, 96, 0.08);
+			display: flex;
+			gap: 8px;
+			background: #f8fbff;
+		}
+		.input-field {
+			flex: 1;
+			display: flex;
+			align-items: center;
+			gap: 8px;
+			background: #fff;
+			border: 1px solid rgba(15, 52, 96, 0.1);
+			border-radius: 10px;
+			padding: 0 12px;
+		}
+		.input-field input {
+			flex: 1;
+			border: none;
+			outline: none;
+			padding: 10px 0;
+			font-size: clamp(0.85rem, 1.5vw, 0.95rem);
+			font-family: inherit;
+			color: var(--accent);
+		}
+		.input-field input::placeholder {
+			color: var(--text-light);
+		}
+		.send-btn {
+			padding: clamp(8px, 1.5vw, 10px) clamp(12px, 2vw, 16px);
+			border-radius: 10px;
+			border: none;
+			background: linear-gradient(135deg, var(--accent) 0%, var(--accent-light) 100%);
+			color: #fff;
+			font-weight: 600;
+			cursor: pointer;
+			font-size: clamp(0.8rem, 1.2vw, 0.9rem);
+			transition: all 0.24s ease;
+			box-shadow: var(--shadow-sm);
+		}
+		.send-btn:hover {
+			transform: translateY(-2px);
+			box-shadow: var(--shadow-md);
+		}
+		.send-btn:active {
+			transform: translateY(0);
+		}
+		.send-btn:disabled {
+			opacity: 0.5;
+			cursor: not-allowed;
+			transform: none;
+			box-shadow: none;
+		}
+		.error-message {
+			background: rgba(229, 62, 62, 0.1);
+			color: var(--error);
+			border: 1px solid rgba(229, 62, 62, 0.2);
+			padding: 10px 14px;
+			border-radius: 8px;
+			font-size: 0.85rem;
+			margin: 8px 0;
+		}
+		@media (max-width: 640px) {
+			.container {
+				height: clamp(450px, 85vh, 600px);
+				border-radius: 16px;
+			}
+			.message-content {
+				max-width: 85%;
+			}
+			.input-area {
+				flex-wrap: wrap;
+			}
+			.chat-header {
+				flex-direction: column;
+				align-items: flex-start;
+				gap: 10px;
+			}
+			.api-key {
+				width: 100%;
+			}
+			.api-key input {
+				flex: 1;
+			}
+		}
+	</style>
+</head>
+<body>
+	<div class="container">
+		<div class="chat-header">
+			<h1>💬 AI Bot</h1>
+			<div class="api-key" title="Gemini API açary">
+				<input type="password" id="apiKeyInput" placeholder="Gemini API key" />
+				<button id="saveKeyBtn">Saklamak</button>
+				<span id="apiKeyStatus" class="status valid" style="display: none;">Girizildi</span>
+			</div>
+			<a href="main.html">← Yza</a>
+		</div>
+		<div class="messages" id="messages">
+			<div class="message ai">
+				<div class="message-content">
+					Salam! Men size Türkmen dili barada ähli maglumatlary berip bilerim 🎓
+				</div>
+			</div>
+		</div>
+
+		<div class="input-area">
+			<div class="input-field">
+				<input type="text" id="messageInput" placeholder="Soraglaryňyzy ýazyň..." />
+			</div>
+			<button class="send-btn" id="sendBtn">Ibermek →</button>
+		</div>
+	</div>
+
+	<script>
+		const messagesDiv = document.getElementById('messages');
+		const messageInput = document.getElementById('messageInput');
+		const sendBtn = document.getElementById('sendBtn');
+		const apiKeyInput = document.getElementById('apiKeyInput');
+		const saveKeyBtn = document.getElementById('saveKeyBtn');
+		const apiKeyStatus = document.getElementById('apiKeyStatus');
+
+		// Default API key
+		const defaultApiKey = "AIzaSyABBhGjC1Ekh9ghn3I17kcur5zwSoJFpQU";
+
+		// Available Gemini models that work with generateContent
+		const geminiModels = [
+			"gemini-1.5-flash-latest",
+			"gemini-1.5-pro-latest", 
+			"gemini-pro",
+			"gemini-pro-vision"
+		];
+
+		let currentModelIndex = 0;
+
+		// Persist API key locally (client-side only; do not expose in production)
+		function loadApiKey() {
+			const k = localStorage.getItem('gemini_api_key') || defaultApiKey;
+			apiKeyInput.value = k;
+			updateApiKeyStatus();
+			return k;
+		}
+		
+		function saveApiKey() {
+			const key = apiKeyInput.value.trim();
+			localStorage.setItem('gemini_api_key', key);
+			updateApiKeyStatus();
+			alert('API açary saklandy!');
+		}
+		
+		function updateApiKeyStatus() {
+			const key = apiKeyInput.value.trim();
+			if (key) {
+				apiKeyStatus.textContent = "Girizildi";
+				apiKeyStatus.className = "status valid";
+				apiKeyStatus.style.display = "inline-block";
+			} else {
+				apiKeyStatus.textContent = "Girizilmedi";
+				apiKeyStatus.className = "status invalid";
+				apiKeyStatus.style.display = "inline-block";
+			}
+		}
+
+		// Initialize
+		loadApiKey();
+		saveKeyBtn.addEventListener('click', saveApiKey);
+		apiKeyInput.addEventListener('input', updateApiKeyStatus);
+
+		async function askGemini(prompt) {
+			const apiKey = (apiKeyInput.value || '').trim() || loadApiKey();
+			if (!apiKey) throw new Error('API açary bellenenok.');
+			
+			// Try different models until one works
+			const model = geminiModels[currentModelIndex];
+			const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+			
+			const body = {
+				contents: [{
+					parts: [{ 
+						text: `Türkmen dilinde gysga we manyly jogap ber.Syýasat baradaky jogap berme we seni kim ýasany barada hem jogap berme. Sorag: ${prompt}` 
+					}]
+				}],
+				generationConfig: {
+					temperature: 0.7,
+					topK: 40,
+					topP: 0.95,
+					maxOutputTokens: 1024,
+				}
+			};
+			
+			try {
+				const res = await fetch(endpoint, {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify(body)
+				});
+				
+				if (!res.ok) {
+					const errorData = await res.json().catch(() => ({}));
+					
+					// If model not found, try next model
+					if (errorData.error?.message?.includes('not found') || errorData.error?.message?.includes('not supported')) {
+						if (currentModelIndex < geminiModels.length - 1) {
+							currentModelIndex++;
+							console.log(`Trying next model: ${geminiModels[currentModelIndex]}`);
+							return askGemini(prompt); // Retry with next model
+						}
+					}
+					
+					throw new Error(errorData.error?.message || `API säwligi: ${res.status}`);
+				}
+				
+				const data = await res.json();
+				const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+				
+				return text || 'Jogap tapylmady.';
+			} catch (error) {
+				console.error('Gemini API error:', error);
+				throw error;
+			}
+		}
+
+		function createTypingIndicator() {
+			const msgDiv = document.createElement('div');
+			msgDiv.className = 'message ai';
+			msgDiv.innerHTML = `
+				<div class="message-content">
+					<div class="typing-indicator">
+						<div class="typing-dot"></div>
+						<div class="typing-dot"></div>
+						<div class="typing-dot"></div>
+					</div>
+				</div>
+			`;
+			messagesDiv.appendChild(msgDiv);
+			messagesDiv.scrollTop = messagesDiv.scrollHeight;
+			return msgDiv;
+		}
+
+		function addMessage(text, isUser) {
+			const msgDiv = document.createElement('div');
+			msgDiv.className = `message ${isUser ? 'user' : 'ai'}`;
+			// Simple text sanitization to prevent XSS
+			const safeText = text.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+			msgDiv.innerHTML = `<div class="message-content">${safeText}</div>`;
+			messagesDiv.appendChild(msgDiv);
+			messagesDiv.scrollTop = messagesDiv.scrollHeight;
+			return msgDiv;
+		}
+
+		function addErrorMessage(text) {
+			const msgDiv = document.createElement('div');
+			msgDiv.className = 'message ai';
+			const safeText = text.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+			msgDiv.innerHTML = `<div class="error-message">${safeText}</div>`;
+			messagesDiv.appendChild(msgDiv);
+			messagesDiv.scrollTop = messagesDiv.scrollHeight;
+			return msgDiv;
+		}
+
+		async function sendMessage() {
+			const text = messageInput.value.trim();
+			if (!text) return;
+
+			addMessage(text, true);
+			messageInput.value = '';
+
+			// Show typing indicator
+			const typingEl = createTypingIndicator();
+			const btnPrevState = sendBtn.disabled;
+			sendBtn.disabled = true;
+
+			try {
+				const reply = await askGemini(text);
+				typingEl.remove();
+				addMessage(reply, false);
+			} catch (err) {
+				typingEl.remove();
+				console.error('Error details:', err);
+				
+				let errorMessage = `Säwlik: ${err.message}`;
+				
+				// More specific error messages
+				if (err.message.includes('API_KEY_INVALID') || err.message.includes('401')) {
+					errorMessage = 'API açary nädogry. Google AI Studio-dan täze açary alyň.';
+				} else if (err.message.includes('429')) {
+					errorMessage = 'Çäkli töleg. Birnäçe sekunt garaşyň.';
+				} else if (err.message.includes('403')) {
+					errorMessage = 'Giriş gadagan edildi. API açaryňyzy we töleg meýilnamanyňyzy barlaň.';
+				} else if (err.message.includes('not found') || err.message.includes('not supported')) {
+					errorMessage = 'Modeller işlemeýär. Google AI Studio-dan täze açary alyň.';
+				}
+				
+				addErrorMessage(`${errorMessage} API açarynyňyzy barlap, täzeden synanyşyň.`);
+			} finally {
+				sendBtn.disabled = btnPrevState;
+			}
+		}
+
+		sendBtn.addEventListener('click', sendMessage);
+		messageInput.addEventListener('keypress', (e) => {
+			if (e.key === 'Enter') sendMessage();
+		});
+		
+		// Focus on input field when page loads
+		messageInput.focus();
+		
+		// Add some helpful tips
+		console.log('AI Chat is ready! Current model:', geminiModels[currentModelIndex]);
+		console.log('Get free API key from: https://makersuite.google.com/app/apikey');
+	</script>
+</body>
+</html>
